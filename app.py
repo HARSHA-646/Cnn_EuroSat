@@ -117,7 +117,7 @@ uploaded_file = st.file_uploader("Upload Satellite Image", type=["jpg", "png", "
 
 if uploaded_file is not None:
     image = Image.open(uploaded_file).convert("RGB")
-    st.image(image, use_container_width=True)
+    st.image(image, use_column_width=True)
 
     if st.button("🚀 Classify Image"):
 
