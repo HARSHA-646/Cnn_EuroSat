@@ -28,7 +28,6 @@ body {
     background: linear-gradient(90deg, #00f5d4, #00bbf9);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    animation: fadeIn 1.5s ease-in-out;
 }
 
 .subtitle {
@@ -40,38 +39,27 @@ body {
 
 .result-box {
     margin-top: 40px;
-    padding: 60px;
-    border-radius: 25px;
+    padding: 50px;
+    border-radius: 20px;
     text-align: center;
-    font-size: 48px;
+    font-size: 46px;
     font-weight: bold;
     color: white;
     background: linear-gradient(135deg, #00bbf9, #00f5d4);
-    box-shadow: 0 0 50px rgba(0,255,200,0.8);
-    animation: glow 1.5s infinite alternate;
-}
-
-@keyframes glow {
-    from { box-shadow: 0 0 25px rgba(0,255,200,0.6); }
-    to { box-shadow: 0 0 70px rgba(0,255,200,1); }
-}
-
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(-20px); }
-    to { opacity: 1; transform: translateY(0); }
+    box-shadow: 0 0 40px rgba(0,255,200,0.8);
 }
 
 .stButton>button {
     background: linear-gradient(90deg, #00f5d4, #00bbf9);
     color: black;
-    font-size: 20px;
-    border-radius: 12px;
-    padding: 12px 30px;
+    font-size: 18px;
+    border-radius: 10px;
+    padding: 10px 25px;
     border: none;
 }
 
 .stButton>button:hover {
-    transform: scale(1.08);
+    transform: scale(1.05);
 }
 </style>
 """, unsafe_allow_html=True)
@@ -92,17 +80,16 @@ class_names = [
 ]
 
 # --------------------------------
-# LOAD FULL MODEL (NO ARCHITECTURE REBUILD)
+# LOAD MODEL (FULL MODEL ONLY)
 # --------------------------------
 @st.cache_resource
 def load_model():
-    model = tf.keras.models.load_model("best_model.h5", compile=False)
-    return model
+    return tf.keras.models.load_model("best_model.h5", compile=False)
 
 model = load_model()
 
 # --------------------------------
-# PREPROCESS
+# PREPROCESS FUNCTION
 # --------------------------------
 def preprocess_image(image):
     image = image.resize((64, 64))
@@ -111,29 +98,48 @@ def preprocess_image(image):
     return image
 
 # --------------------------------
+# SESSION STATE (IMPORTANT FOR STABILITY)
+# --------------------------------
+if "prediction" not in st.session_state:
+    st.session_state.prediction = None
+
+# --------------------------------
 # IMAGE UPLOAD
 # --------------------------------
-uploaded_file = st.file_uploader("Upload Satellite Image", type=["jpg", "png", "jpeg"])
+uploaded_file = st.file_uploader(
+    "Upload Satellite Image",
+    type=["jpg", "png", "jpeg"]
+)
 
 if uploaded_file is not None:
+
     image = Image.open(uploaded_file).convert("RGB")
     st.image(image, use_column_width=True)
 
-    if st.button("🚀 Classify Image"):
+    if st.button(" Classify Image"):
 
         with st.spinner("Analyzing with AI..."):
             processed = preprocess_image(image)
             prediction = model.predict(processed)
             predicted_index = np.argmax(prediction)
+            predicted_class = class_names[predicted_index]
 
-        predicted_class = class_names[predicted_index]
+        # Store result so it doesn't disappear
+        st.session_state.prediction = predicted_class
 
-        st.markdown(
-            f'<div class="result-box">{predicted_class}</div>',
-            unsafe_allow_html=True
-        )
+# --------------------------------
+# SHOW RESULT (OUTSIDE BUTTON BLOCK)
+# --------------------------------
+if st.session_state.prediction is not None:
+    st.markdown(
+        f'<div class="result-box">{st.session_state.prediction}</div>',
+        unsafe_allow_html=True
+    )
 
 # --------------------------------
 # FOOTER
 # --------------------------------
-st.markdown("<br><br><center style='color:gray;'>Developed by Pekala Harsha Vardhan</center>", unsafe_allow_html=True)
+st.markdown(
+    "<br><br><center style='color:gray;'>Developed by Pekala Harsha Vardhan</center>",
+    unsafe_allow_html=True
+)
